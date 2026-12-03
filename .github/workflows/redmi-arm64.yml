@@ -1,0 +1,42 @@
+name: APK Redmi 5 Plus (arm64)
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y install libcurl4-openssl-dev
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Configure arm64-only build
+        run: |
+          F=shell/android-studio/flycast/build.gradle.kts
+          sed -i 's/signingConfigs.getByName("release")/signingConfigs.getByName("debug")/' $F
+          sed -i '/defaultConfig {/a\        ndk { abiFilters += "arm64-v8a" }\n        applicationIdSuffix = ".memori"' $F
+          grep -n -A3 'defaultConfig {' $F
+
+      - name: Build
+        working-directory: shell/android-studio
+        run: ./gradlew assembleRelease
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flycast-memori-arm64
+          path: shell/android-studio/flycast/build/outputs/apk/release/*.apk
+          if-no-files-found: error

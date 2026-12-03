@@ -27,6 +27,8 @@
 #endif
 using namespace i18n;
 
+void gui_memorySearch();
+
 static void addCheat()
 {
 	static char cheatName[64];
@@ -133,7 +135,13 @@ void gui_cheats()
 
 	ImGui::BeginChild(ImGui::GetID("cheats"), ImVec2(0, 0), ImGuiChildFlags_Borders, ImGuiWindowFlags_DragScrolling | ImGuiChildFlags_NavFlattened);
     {
-		if (cheatManager.cheatCount() == 0)
+		static bool searching;
+		if (ImGui::Button(searching ? "Kembali ke daftar cheat" : "Pencarian Memori"))
+			searching = !searching;
+		ImGui::Separator();
+		if (searching)
+			gui_memorySearch();
+		else if (cheatManager.cheatCount() == 0)
 			ImGui::Text("%s", T("(No cheat loaded)"));
 		else
 			for (size_t i = 0; i < cheatManager.cheatCount(); i++)

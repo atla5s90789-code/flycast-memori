@@ -1078,6 +1078,8 @@ target_sources(${PROJECT_NAME} PRIVATE
 		core/build.h
 		core/chd.h
 		core/cheats.cpp
+		core/memsearch.cpp
+		core/memsearch.h
 		core/cheats.h
 		core/emulator.h
 		core/nullDC.cpp

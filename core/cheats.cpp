@@ -21,6 +21,7 @@
     along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "cheats.h"
+#include "memsearch.h"
 #include "hw/sh4/sh4_mem.h"
 #include "reios/reios.h"
 #include "cfg/cfg.h"
@@ -419,7 +420,7 @@ void CheatManager::loadCheatFile(const std::string& filename)
 		}
 		cheat.type = (Cheat::Type)cfg.getInt("", prefix + "cheat_type", (int)Cheat::Type::disabled);
 		cheat.size = 1 << cfg.getInt("", prefix + "memory_search_size", 0);
-		cheat.value = cfg.getInt("", prefix + "value", cheat.value);
+		cheat.value = (u32)cfg.getInt64("", prefix + "value", cheat.value);
 		cheat.repeatCount = cfg.getInt("", prefix + "repeat_count", cheat.repeatCount);
 		cheat.repeatValueIncrement = cfg.getInt("", prefix + "repeat_add_to_value", cheat.repeatValueIncrement);
 		cheat.repeatAddressIncrement = cfg.getInt("", prefix + "repeat_add_to_address", cheat.repeatAddressIncrement);
@@ -447,6 +448,7 @@ void CheatManager::reset(const std::string& gameId)
 	if (this->gameId != gameId)
 	{
 		cheats.clear();
+		memorySearch.reset();
 		setActive(false);
 		this->gameId = gameId;
 
@@ -1041,20 +1043,32 @@ void CheatManager::addGameSharkCheat(const std::string& name, const std::string&
 				throw FlycastException(Ts("Unsupported cheat type"));
 			}
 		}
-#ifndef LIBRETRO
-		std::string path = config::loadStr("cheats", gameId);
-		if (path == "")
-		{
-			path = get_game_save_prefix() + ".cht";
-			config::saveStr("cheats", gameId, path);
-		}
-		saveCheatFile(path);
-#endif
+		persist();
 		setActive(!cheats.empty());
 	} catch (...) {
 		cheats.erase(cheats.begin() + prevSize, cheats.end());
 		throw;
 	}
+}
+
+void CheatManager::persist()
+{
+#ifndef LIBRETRO
+	std::string path = config::loadStr("cheats", gameId);
+	if (path == "")
+	{
+		path = get_game_save_prefix() + ".cht";
+		config::saveStr("cheats", gameId, path);
+	}
+	saveCheatFile(path);
+#endif
+}
+
+void CheatManager::addFreezeCheat(const std::string& name, u32 address, u32 value, u32 bits)
+{
+	cheats.emplace_back(Cheat::Type::setValue, name, true, bits, address, value);
+	setActive(true);
+	persist();
 }
 
 void CheatManager::saveCheatFile(const std::string& filename)

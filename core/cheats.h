@@ -83,11 +83,16 @@ public:
 	// Returns true if using 16:9 anamorphic screen ratio
 	bool isWidescreen() const { return widescreen_cheat != nullptr; }
 	void addGameSharkCheat(const std::string& name, const std::string& s);
+	// Writes a value to RAM once
+	void writeValue(u32 address, u32 value, u32 bits) { writeRam(address, value, bits); }
+	// Adds an enabled cheat that keeps writing 'value' at 'address'
+	void addFreezeCheat(const std::string& name, u32 address, u32 value, u32 bits);
 
 private:
 	u32 readRam(u32 addr, u32 bits);
 	void writeRam(u32 addr, u32 value, u32 bits);
 	void setActive(bool active);
+	void persist();
 
 	static const WidescreenCheat widescreen_cheats[];
 	static const WidescreenCheat naomi_widescreen_cheats[];
