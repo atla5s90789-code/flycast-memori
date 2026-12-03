@@ -308,6 +308,31 @@ void gui_settings_video()
 	ImGui::Spacing();
     header(T("Performance"));
     {
+#ifdef __ANDROID__
+		// Preset for low-end phones. The graphics API is left unchanged so both can be compared.
+		if (ImGui::Button("Mode Cepat (HP lama)"))
+		{
+			perPixel = false;
+			config::PerStripSorting.set(true);
+			config::RenderResolution = 480;
+			config::AutoSkipFrame = 1;
+			config::ModifierVolumes.set(false);
+			config::ThreadedRendering.set(true);
+			config::ShowFPS.set(true);
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Mode Normal"))
+		{
+			perPixel = false;
+			config::PerStripSorting.set(false);
+			config::RenderResolution = 480;
+			config::AutoSkipFrame = 0;
+			config::ModifierVolumes.set(true);
+			config::ThreadedRendering.set(true);
+			config::ShowFPS.set(false);
+		}
+		ImGui::TextWrapped("Mode Cepat: 480p, urutan per strip, lompat frame otomatis, tanpa bayangan, FPS ditampilkan.");
+#endif
     	ImGui::Text("%s", T("Automatic Frame Skipping:"));
     	ImGui::Columns(3, "autoskip", false);
     	OptionRadioButton(T("Disabled"), config::AutoSkipFrame, 0, T("No frame skipping"));
