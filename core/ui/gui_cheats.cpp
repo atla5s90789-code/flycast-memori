@@ -29,6 +29,46 @@ using namespace i18n;
 
 void gui_memorySearch();
 
+// Rename and delete confirmation popups for the selected cheat
+static void editCheatPopups(size_t index, char *name, size_t nameSize)
+{
+	if (ImGui::BeginPopupModal("renameCheat", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+	{
+		InputText("Nama", name, nameSize);
+		if (ImGui::Button("Simpan"))
+		{
+			try {
+				if (cheatManager.renameCheat(index, name))
+					ImGui::CloseCurrentPopup();
+			} catch (const FlycastException& e) {
+				ImGui::CloseCurrentPopup();
+				gui_error(e.what());
+			}
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Batal"))
+			ImGui::CloseCurrentPopup();
+		ImGui::EndPopup();
+	}
+	if (ImGui::BeginPopupModal("deleteCheat", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+	{
+		ImGui::Text("Hapus cheat \"%s\"?", name);
+		if (ImGui::Button("Hapus"))
+		{
+			ImGui::CloseCurrentPopup();
+			try {
+				cheatManager.removeCheat(index);
+			} catch (const FlycastException& e) {
+				gui_error(e.what());
+			}
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Batal"))
+			ImGui::CloseCurrentPopup();
+		ImGui::EndPopup();
+	}
+}
+
 static void addCheat()
 {
 	static char cheatName[64];
@@ -144,13 +184,33 @@ void gui_cheats()
 		else if (cheatManager.cheatCount() == 0)
 			ImGui::Text("%s", T("(No cheat loaded)"));
 		else
+		{
+			static size_t selected;
+			static char selectedName[64];
+			const char *popup = nullptr;
 			for (size_t i = 0; i < cheatManager.cheatCount(); i++)
 			{
 				ImguiID _(("cheat" + std::to_string(i)).c_str());
 				bool v = cheatManager.cheatEnabled(i);
 				if (ImGui::Checkbox(cheatManager.cheatDescription(i).c_str(), &v))
 					cheatManager.enableCheat(i, v);
+				if (cheatManager.cheatBuiltIn(i) || !cheatManager.isGroupStart(i))
+					continue;
+				ImGui::SameLine();
+				const bool rename = ImGui::Button("Ganti nama");
+				ImGui::SameLine();
+				const bool remove = ImGui::Button("Hapus");
+				if (rename || remove)
+				{
+					selected = i;
+					snprintf(selectedName, sizeof(selectedName), "%s", cheatManager.cheatDescription(i).c_str());
+					popup = rename ? "renameCheat" : "deleteCheat";
+				}
 			}
+			if (popup != nullptr)
+				ImGui::OpenPopup(popup);
+			editCheatPopups(selected, selectedName, sizeof(selectedName));
+		}
     }
     scrollWhenDraggingOnVoid();
     windowDragScroll();

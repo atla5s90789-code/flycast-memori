@@ -361,7 +361,8 @@ void dc_loadstate(int index)
 		if (deser.size() != total_size)
 			// Note: this isn't true for RA savestates
 			WARN_LOG(SAVESTATE, "Savestate size %d but only %d bytes used", total_size, (int)deser.size());
-	} catch (const Deserializer::Exception& e) {
+	} catch (const std::exception& e) {
+		// Report any load error instead of letting it terminate the app
 		ERROR_LOG(SAVESTATE, "%s", e.what());
 		os_notify(i18n::T("Failed to load state"), 5000, e.what());
 	}

@@ -830,13 +830,14 @@ void CheatManager::addGameSharkCheat(const std::string& name, const std::string&
 	unsigned conditionLimit = 0;
 
 	const size_t prevSize = cheats.size();
+	const std::string description = uniqueName(name);
 	try {
 		for (unsigned i = 0; i < codes.size(); i++)
 		{
 			if (i < conditionLimit)
 				cheats.push_back(conditionCheat);
 			Cheat cheat{};
-			cheat.description = name;
+			cheat.description = description;
 			u32 code = (codes[i] & 0xff000000) >> 24;
 			if (code & 0xf0)
 			{
@@ -1064,9 +1065,73 @@ void CheatManager::persist()
 #endif
 }
 
+static const std::string ContinuedSuffix = " (cont'd)";
+
+static std::string groupName(const std::string& description)
+{
+	if (description.size() >= ContinuedSuffix.size()
+			&& description.compare(description.size() - ContinuedSuffix.size(), ContinuedSuffix.size(), ContinuedSuffix) == 0)
+		return description.substr(0, description.size() - ContinuedSuffix.size());
+	return description;
+}
+
+bool CheatManager::isGroupStart(size_t index) const
+{
+	return index == 0 || cheats[index - 1].builtIn
+			|| groupName(cheats[index - 1].description) != groupName(cheats[index].description);
+}
+
+size_t CheatManager::groupEnd(size_t index) const
+{
+	size_t end = index + 1;
+	while (end < cheats.size() && !cheats[end].builtIn && !isGroupStart(end))
+		end++;
+	return end;
+}
+
+std::string CheatManager::uniqueName(const std::string& name, size_t skipBegin, size_t skipEnd) const
+{
+	std::string candidate = name;
+	for (int n = 2; ; n++)
+	{
+		bool used = false;
+		for (size_t i = 0; i < cheats.size() && !used; i++)
+			used = (i < skipBegin || i >= skipEnd) && groupName(cheats[i].description) == candidate;
+		if (!used)
+			return candidate;
+		candidate = name + " (" + std::to_string(n) + ")";
+	}
+}
+
+void CheatManager::removeCheat(size_t index)
+{
+	if (index >= cheats.size() || cheats[index].builtIn)
+		return;
+	cheats.erase(cheats.begin() + index, cheats.begin() + groupEnd(index));
+	setActive(!cheats.empty());
+	persist();
+}
+
+bool CheatManager::renameCheat(size_t index, const std::string& name)
+{
+	if (index >= cheats.size() || cheats[index].builtIn)
+		return false;
+	const size_t first = name.find_first_not_of(' ');
+	if (first == std::string::npos)
+		return false;
+	const std::string trimmed = name.substr(first, name.find_last_not_of(' ') - first + 1);
+	const size_t end = groupEnd(index);
+	const std::string newName = uniqueName(trimmed, index, end);
+	const std::string oldName = groupName(cheats[index].description);
+	for (size_t i = index; i < end; i++)
+		cheats[i].description = cheats[i].description == oldName ? newName : newName + ContinuedSuffix;
+	persist();
+	return true;
+}
+
 void CheatManager::addFreezeCheat(const std::string& name, u32 address, u32 value, u32 bits)
 {
-	cheats.emplace_back(Cheat::Type::setValue, name, true, bits, address, value);
+	cheats.emplace_back(Cheat::Type::setValue, uniqueName(name), true, bits, address, value);
 	setActive(true);
 	persist();
 }

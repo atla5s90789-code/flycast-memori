@@ -203,6 +203,39 @@ TEST_F(CheatManagerTest, TestGameSharkError)
 	EXPECT_THROW(mgr.addGameSharkCheat("error", " 0e0FFFFF"), FlycastException);
 }
 
+TEST_F(CheatManagerTest, TestRemoveRename)
+{
+	CheatManager mgr;
+	mgr.reset("TESTEDIT");
+	mgr.addFreezeCheat("hp", 0x1000, 99, 32);
+	mgr.addGameSharkCheat("group", "03000003 0c666666 11111111 22222222 33333333");
+	mgr.addFreezeCheat("hp", 0x2000, 0xffffffff, 32);
+	ASSERT_EQ(5u, mgr.cheats.size());
+	ASSERT_EQ("hp (2)", mgr.cheats[4].description);
+	ASSERT_TRUE(mgr.isGroupStart(1));
+	ASSERT_FALSE(mgr.isGroupStart(2));
+	ASSERT_FALSE(mgr.isGroupStart(3));
+
+	ASSERT_FALSE(mgr.renameCheat(0, "   "));
+	ASSERT_TRUE(mgr.renameCheat(0, " darah "));
+	ASSERT_EQ("darah", mgr.cheats[0].description);
+	ASSERT_TRUE(mgr.renameCheat(1, "darah"));
+	ASSERT_EQ("darah (2)", mgr.cheats[1].description);
+	ASSERT_EQ("darah (2) (cont'd)", mgr.cheats[3].description);
+
+	mgr.removeCheat(1);
+	ASSERT_EQ(2u, mgr.cheats.size());
+	mgr.loadCheatFile(config::loadStr("cheats", "TESTEDIT"));
+	ASSERT_EQ(2u, mgr.cheats.size());
+	ASSERT_EQ("darah", mgr.cheats[0].description);
+	ASSERT_EQ(0xffffffffu, mgr.cheats[1].value);
+
+	mgr.removeCheat(1);
+	mgr.removeCheat(0);
+	mgr.removeCheat(0);
+	ASSERT_EQ(0u, mgr.cheats.size());
+}
+
 TEST_F(CheatManagerTest, TestSave)
 {
 	CheatManager mgr;

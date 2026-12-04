@@ -87,12 +87,23 @@ public:
 	void writeValue(u32 address, u32 value, u32 bits) { writeRam(address, value, bits); }
 	// Adds an enabled cheat that keeps writing 'value' at 'address'
 	void addFreezeCheat(const std::string& name, u32 address, u32 value, u32 bits);
+	bool cheatBuiltIn(size_t index) const { return cheats[index].builtIn; }
+	// A code made of several lines is stored as consecutive entries with the same name.
+	// Returns true for the first entry of such a group.
+	bool isGroupStart(size_t index) const;
+	// Removes or renames the whole group starting at 'index' and saves the cheat file.
+	// Built-in cheats can't be modified.
+	void removeCheat(size_t index);
+	bool renameCheat(size_t index, const std::string& name);
 
 private:
 	u32 readRam(u32 addr, u32 bits);
 	void writeRam(u32 addr, u32 value, u32 bits);
 	void setActive(bool active);
 	void persist();
+	size_t groupEnd(size_t index) const;
+	// Returns 'name', or 'name (2)', etc. if already used outside [skipBegin, skipEnd[
+	std::string uniqueName(const std::string& name, size_t skipBegin = 0, size_t skipEnd = 0) const;
 
 	static const WidescreenCheat widescreen_cheats[];
 	static const WidescreenCheat naomi_widescreen_cheats[];
@@ -104,6 +115,7 @@ private:
 	friend class CheatManagerTest_TestLoad_Test;
 	friend class CheatManagerTest_TestGameShark_Test;
 	friend class CheatManagerTest_TestSave_Test;
+	friend class CheatManagerTest_TestRemoveRename_Test;
 };
 
 extern CheatManager cheatManager;
