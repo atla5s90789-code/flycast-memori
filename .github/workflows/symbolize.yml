@@ -1,0 +1,52 @@
+name: Symbolize crash
+
+on:
+  push:
+    branches: [debug-simbol]
+
+jobs:
+  symbolize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y install libcurl4-openssl-dev
+
+      - uses: actions/checkout@v7
+        with:
+          ref: 5ce4b50f33e5cc7ef1a0f30ec85756b2c3fac16a
+          fetch-depth: 0
+          submodules: recursive
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Same configuration as the APK
+        run: |
+          F=shell/android-studio/flycast/build.gradle.kts
+          sed -i 's/signingConfigs.getByName("release")/signingConfigs.getByName("debug")/' $F
+          sed -i '/defaultConfig {/a\        ndk { abiFilters += "arm64-v8a" }\n        applicationIdSuffix = ".memori"' $F
+
+      - name: Build
+        working-directory: shell/android-studio
+        run: ./gradlew assembleRelease
+
+      - name: Symbolize
+        run: |
+          B=$(ls -d $ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin)
+          SO=$(find shell/android-studio/flycast/build/intermediates -name libflycast.so -path '*merged_native_libs*' | head -1)
+          echo "SO=$SO"
+          $B/llvm-readelf -n $SO | grep 'Build ID'
+          echo "== code"
+          for a in 0xceb0b0 0xceafc0 0xaf9994 0xb10d94 0xb11400 0xce7584 0xb76ad4 0xceacbc 0x8f6104 0x8f5e6c 0xa01f08 0xbb5414 0xb10d94 0xb76a94; do
+            echo "-- $a"
+            $B/llvm-symbolizer --obj=$SO -f -C -i $((a - 4))
+          done
+          echo "== strings"
+          for a in 0x39420e 0x3d3335 0x3d3330 0x36c222 0x3e68ed 0x34a000; do
+            python3 -c "import sys;d=open(sys.argv[1],'rb').read();a=int(sys.argv[2],16);print(sys.argv[2],d[a:a+80].split(b'\0')[0])" $SO $a
+          done
