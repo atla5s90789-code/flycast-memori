@@ -18,17 +18,16 @@
  */
 package com.flycast.emulator.emu;
 
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
+import java.text.DateFormat;
+import java.util.Date;
 import java.util.Locale;
 
 public class LocaleUtils {
     // called by native code
     private static String formatShortDateTime(long t) {
-        LocalDateTime date = LocalDateTime.ofEpochSecond(t, 0, ZoneOffset.UTC);
-        String s = date.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT));
+        // java.time requires Android 8 (API 26) so java.text is used instead
+        DateFormat format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT);
+        String s = format.format(new Date(t * 1000L));
         // 'Narrow No-Break Space' isn't defined in our imgui font. Replace with 'Thin Space'
         s = s.replace('\u202F', '\u2009');
         return s;

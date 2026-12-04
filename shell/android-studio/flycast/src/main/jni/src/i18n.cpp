@@ -46,7 +46,16 @@ void termJni() {
 }
 
 std::string formatShortDateTime(time_t t) {
-	jni::String str(jni::env()->CallStaticObjectMethod(clazz, formatShortDateTimeID, (jlong)t));
+	JNIEnv *env = jni::env();
+	jobject result = env->CallStaticObjectMethod(clazz, formatShortDateTimeID, (jlong)t);
+	if (env->ExceptionCheck())
+	{
+		// A pending Java exception would abort the app on the next JNI call
+		env->ExceptionDescribe();
+		env->ExceptionClear();
+		return "?";
+	}
+	jni::String str(result);
 	return str.to_string();
 }
 
